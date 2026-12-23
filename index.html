@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4행정 엔진 작동 모형</title>
+<meta name="claude:search" content="4행정 가솔린 엔진의 단면 애니메이션. 재생하거나 크랭크 각도를 직접 끌어 흡기, 압축, 폭발, 배기 행정을 살펴보고, 스로틀에 따른 압력, 온도, P-V 선도와 4기통 토크 변화를 본다. 청록 바탕에 빨간 절단면의 교육용 엔진 절개 모형. Four-stroke engine cutaway simulator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a2a30);--ink:light-dark(#0c2f36,#eaf6f5);--mute:light-dark(#4b666b,#a9c6c8);--line:light-dark(#c9d8d9,#2c5259);--red:light-dark(#d9362b,#ff6a5c);--stage:#0e4650;--deep:#08313a;--metal:#d5dfe0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+.in{max-width:1240px;margin:auto;padding:clamp(20px,3vw,44px) max(4vw,16px)}
+h1,h2,p{margin:0}h1,h2{line-height:1.15;font-weight:700}
+svg{display:block;width:100%}svg text{font-family:inherit}
+:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{background:var(--stage);color:#fff}
+#stage .in{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:center}
+#eng{max-height:min(860px,94vh)}#eng text{fill:#fff;font-size:23px;font-weight:500}
+#stage h1{font-size:18px;font-weight:500;color:#bfdcde}
+#name{font-size:clamp(34px,4.4vw,52px);line-height:1.1;font-weight:700;margin:4px 0 8px}
+#desc{min-height:4.8em;max-width:34em}
+#strokes{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px}
+button{font:inherit;font-weight:700;min-height:46px;border:0;cursor:pointer;color:#fff;background:var(--deep)}
+#strokes button+button{border-left:2px solid var(--stage)}
+#strokes button[aria-pressed=true]{background:#fff;color:#0c2f36}
+#valves{position:relative;height:52px;margin-top:6px;font-size:13px}
+#valves i{position:absolute;height:22px;font-style:normal;line-height:22px;padding-left:3px;white-space:nowrap;color:#08262d}
+#valves b{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:#ff6a5c;cursor:pointer;display:block}
+.ctl{display:grid;grid-template-columns:auto 1fr 1fr;gap:18px;align-items:end;margin-top:4px}
+.ctl label,.scrub{font-size:14px;display:block}label output{float:right;font-weight:700}
+#play{background:#d9362b;width:104px;border-radius:4px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 0}
+.nums div{border-top:1px solid #4a7981;padding-top:6px}.nums dt{font-size:13px;color:#bfdcde}.nums dd{margin:0;font-weight:700;font-size:21px;white-space:nowrap;font-variant-numeric:tabular-nums}.nums small{font-size:13px;font-weight:400}
+@media(max-width:1000px){#eng text{font-size:27px}.ctl{grid-template-columns:1fr 1fr}#play{grid-column:1/-1;width:100%}}
+@media(max-width:680px){#stage .in{grid-template-columns:minmax(0,1fr)}#eng{max-height:62vh}#eng text{font-size:27px}#desc{min-height:6.4em}.ctl{grid-template-columns:1fr 1fr}#play{grid-column:1/-1;width:100%}.nums{grid-template-columns:1fr 1fr}}
+</style>
+<section id="stage"><div class="in">
+<svg id="eng" viewBox="-70 40 780 825" role="img" aria-label="4행정 엔진 단면 애니메이션">
+<defs>
+<linearGradient id="m"><stop offset="0" stop-color="#9fb0b3"/><stop offset=".3" stop-color="#f4f8f8"/><stop offset="1" stop-color="#8b9da1"/></linearGradient>
+<clipPath id="cc"><path id="ccp"/></clipPath>
+</defs>
+<!-- 외곽 -->
+<path d="M165 300H475V560C530 590 560 640 560 700V790Q560 850 500 850H140Q80 850 80 790V700C80 640 110 590 165 560Z" fill="#d9362b"/>
+<path d="M225 304H415V566C480 585 530 630 530 700V785Q530 822 492 822H148Q110 822 110 785V700C110 630 160 585 225 566Z" fill="#08313a"/>
+<path d="M110 778H530V785Q530 822 492 822H148Q110 822 110 785Z" fill="#c98a1b"/>
+<path d="M182 325h23v170h-23zM435 325h23v170h-23z" fill="#6fc3dc"/>
+<path d="M118 200L140 82Q144 62 166 62H474Q496 62 500 82L522 200Z" fill="#9fb0b3"/>
+<path d="M134 200L153 88Q155 76 168 76H472Q485 76 487 88L506 200Z" fill="#08313a"/>
+<path d="M-10 184H130V190H510V184H650V262H510V304H415L320 262L225 304H130V262H-10Z" fill="#d9362b"/>
+<path id="pin" d="M243 296C228 262 190 250 -10 250V196C190 196 275 205 302 270Z"/>
+<path id="pex" d="M397 296C412 262 450 250 650 250V196C450 196 365 205 338 270Z"/>
+<g id="thr" ><rect x="-29" y="-3" width="58" height="6" rx="3" fill="#fff"/><circle r="6" fill="#fff"/></g>
+<path id="gas"/>
+<g clip-path="url(#cc)"><circle id="fl2" cx="320" cy="270" fill="#ff8a2a"/><circle id="fl" cx="320" cy="270" fill="#ffe27a"/></g>
+<g id="dots"></g>
+<g id="vi" transform="translate(272.5 283) rotate(-23.9)"></g>
+<g id="ve" transform="translate(367.5 283) rotate(23.9)"></g>
+<!-- 점화 플러그 -->
+<path d="M316 40h8v62h-8z" fill="#222"/><path d="M311 98h18v92h-18z" fill="#fff"/><path d="M306 186h28v24h-28z" fill="#8b9da1"/><path d="M309 210h22v50h-22z" fill="#c3cfd1"/><path d="M318 260h4v9h-4z" fill="#fff"/><path d="M329 260v16h-12" fill="none" stroke="#e8eeee" stroke-width="3"/>
+<path id="spk" d="M320 262l-13 14 9 1-7 16 21-20-9-1 8-10z" fill="#fff"/>
+<!-- 크랭크 -->
+<g id="crank"><path d="M-34 -96Q0 -112 34 -96L52 10L112 34A117 117 0 0 1 -112 34L-52 10Z" fill="#8fa2a6"/><path d="M-34 -96Q0 -112 34 -96L44 -40H-44Z" fill="#aebcbf"/></g>
+<g id="rod"><path d="M-17 0L-27 250H27L17 0Z" fill="url(#m)"/><path d="M-6 38L-11 205H11L6 38Z" fill="#8b9da1"/><circle r="25" fill="#e8eeee"/><circle cy="250" r="39" fill="#e8eeee"/><circle cy="250" r="25" fill="#5d7378"/></g>
+<circle cx="320" cy="690" r="31" fill="#e8eeee"/><circle cx="320" cy="690" r="6" fill="#0c2f36"/>
+<g id="pis"><path d="M-94 -50H94V32H58V-2Q58 -20 40 -20H-40Q-58 -20 -58 -2V32H-94Z" fill="url(#m)"/><path d="M-95 -40H95M-95 -29H95M-95 -18H95" stroke="#2f464b" stroke-width="4"/><circle r="14" fill="#5d7378"/><circle r="6" fill="#0c2f36"/></g>
+<g id="lab"></g>
+</svg>
+<div>
+<h1>4행정 가솔린 엔진 작동 모형</h1>
+<p id="name">흡기 행정</p>
+<p id="desc"></p>
+<div id="strokes" role="group" aria-label="행정으로 이동"></div>
+<label class="scrub" for="ang" style="margin-top:8px">크랭크 각도 <output id="oa"></output><input id="ang" type="range" min="0" max="719" step="1" value="60"></label>
+<div id="valves" aria-hidden="true"></div>
+<div class="ctl"><button id="play">일시정지</button>
+<label for="spd">표시 속도 <output id="os"></output><input id="spd" type="range" min="2" max="120" value="20"></label>
+<label for="thrt">스로틀 <output id="ot"></output><input id="thrt" type="range" min="10" max="100" step="5" value="80"></label></div>
+<dl class="nums"><div><dt>실린더 압력</dt><dd><span id="np"></span> <small>bar</small></dd></div><div><dt>가스 온도</dt><dd><span id="nt"></span> <small>°C</small></dd></div><div><dt>실린더 부피</dt><dd><span id="nv"></span> <small>cc</small></dd></div><div><dt>캠축 각도</dt><dd><span id="nc"></span></dd></div></dl>
+</div></div></section>
+
+<style>
+#more .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,56px)}
+#more h2{font-size:clamp(23px,2.4vw,30px);margin-bottom:8px}#more p{color:var(--mute);max-width:38em}#more #note{max-width:none}
+#more svg{margin-top:14px;height:300px}#more text{fill:var(--ink);font-size:13px}
+#four{grid-column:1/-1}#more #f4{height:auto;max-height:380px}#more #f4 text{font-size:17px;font-weight:700}
+#note{grid-column:1/-1;font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:680px){#more .in{grid-template-columns:minmax(0,1fr)}#more #f4 text{font-size:21px}}
+</style>
+<section id="more"><div class="in">
+<div id="four"><h2>4기통은 1-3-4-2 순서로 180°마다 폭발합니다</h2><p>한 실린더는 크랭크가 두 바퀴 도는 동안 한 번만 힘을 냅니다. 네 개를 엇갈리게 배치하면 언제나 한 실린더가 폭발 행정에 있습니다.</p><svg id="f4" viewBox="0 0 960 330" role="img" aria-label="직렬 4기통 피스톤 움직임"></svg></div>
+<div><h2>P-V 선도: 고리의 넓이가 일입니다</h2><p>위쪽 큰 고리는 얻는 일, 아래쪽 얇은 고리는 공기를 들이고 내보내며 쓰는 일입니다. 스로틀을 줄이면 큰 고리가 작아집니다.</p><svg id="pv" role="img" aria-label="압력 부피 선도"></svg></div>
+<div><h2>실린더가 많을수록 토크가 고릅니다</h2><p>회색은 1번 실린더 하나, 빨간색은 네 실린더의 합입니다. 0 아래로 내려간 구간은 관성으로 버팁니다.</p><svg id="tq" role="img" aria-label="크랭크 각도별 토크"></svg></div>
+<p id="note">수치는 배기량 500cc(기통당), 압축비 10.5를 가정한 단순 열역학 모델의 근삿값입니다. 토크에는 가스 압력만 반영했고 관성력과 마찰은 뺐습니다. 표시 속도는 관찰용 슬로모션이며, 실제 엔진은 공회전에서도 분당 약 700회 이상 돕니다. 스페이스바로 재생·정지, 좌우 화살표로 5°씩 이동합니다.</p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),rad=Math.PI/180,mod=(a,n)=>((a%n)+n)%n,lerp=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const S=[["흡기","피스톤이 내려가며 흡기 밸브로 공기와 연료의 혼합기를 빨아들입니다. 배기 밸브는 닫혀 있습니다."],["압축","두 밸브가 닫히고 피스톤이 올라가며 혼합기를 약 10분의 1 부피로 누릅니다. 상사점 직전에 점화 플러그가 불꽃을 튀깁니다."],["폭발","불길이 퍼지며 압력이 치솟아 피스톤을 밀어냅니다. 네 행정 가운데 유일하게 힘을 만드는 구간입니다."],["배기","배기 밸브가 열리고, 올라오는 피스톤이 타고 남은 가스를 밀어냅니다. 끝나면 다시 흡기로 이어집니다."]];
+const IVC=234,EVO=486,SPK=336;
+// 상태
+let th=60,on=!matchMedia('(prefers-reduced-motion:reduce)').matches,last=0;
+// 열역학 모델
+const r=.043,L=.134,A=Math.PI/4*.086**2,Vc=A*2*r/9.5,g=1.3;
+const vol=d=>Vc+A*(r+L-r*Math.cos(d*rad)-Math.sqrt(L*L-(r*Math.sin(d*rad))**2));
+let P=[],T=[],Q=[];
+function sim(){
+  const pin=.3+.67*$('thrt').value/100,pex=1.06;P=[];T=[];
+  const m=pin*1e5*vol(IVC)/(287*340),H=m/15.7*44e6*.72,w=d=>d<SPK+4?0:1-Math.exp(-5*((d-SPK-4)/52)**3);
+  let p=pin*1e5;
+  for(let d=IVC;d<=EVO;d++){P[d]=p/1e5;T[d]=p*vol(d)/(m*287);const N=10;for(let k=0;k<N;k++){const a=d+k/N,b=a+1/N,v=vol(a);p+=-g*p/v*(vol(b)-v)+(g-1)/v*H*(w(b)-w(a))}}
+  for(let d=EVO+1;d<720;d++){P[d]=pex+(P[EVO]-pex)*Math.exp(-(d-EVO)/24);T[d]=T[EVO]*(P[d]/P[EVO])**((g-1)/g)}
+  for(let d=0;d<IVC;d++){P[d]=pin+(pex-pin)*Math.exp(-d/12);T[d]=340+(T[719]-340)*Math.exp(-d/22)}
+  Q=P.map((p,d)=>(p-1)*1e5*(vol(d+.5)-vol(d-.5))/rad);
+}
+// 밸브: 캠 모양(두 원의 볼록 껍질)에서 양정을 직접 계산
+const R=24,rn=8,D=34,wrap=a=>mod(a+180,360)-180,phi=(d,pk)=>wrap((d-pk)/2),lift=f=>Math.max(0,D*Math.cos(f*rad)+rn-R);
+const f0=Math.acos((R-rn)/D),sx=Math.sin(f0),cx=Math.cos(f0);
+const cam=`M${R*sx} ${R*cx}L${rn*sx} ${D+rn*cx}A${rn} ${rn} 0 0 1 ${-rn*sx} ${D+rn*cx}L${-R*sx} ${R*cx}A${R} ${R} 0 1 1 ${R*sx} ${R*cx}Z`;
+const valve=c=>`<rect x="-27" y="-156" width="54" height="60" fill="#08313a"/><path class="sp" fill="none" stroke="#e8eeee" stroke-width="4"/><g class="mv"><path d="M-3.5 -150H3.5V-22Q6 -8 34 -4V2H-34V-4Q-6 -8 -3.5 -22Z" fill="${c}"/><path d="M-25 -160H25V-138H19V-150H-19V-138H-25Z" fill="#c3cfd1"/></g><g transform="translate(0 -184)"><g class="cm"><path d="${cam}" fill="#ffd34d"/><circle r="10" fill="#0c2f36"/><circle r="3" fill="#ffd34d"/></g></g>`;
+$('vi').innerHTML=valve('#bfe9f7');$('ve').innerHTML=valve('#ffc09a');
+function setV(id,pk,d){const f=phi(d,pk),l=lift(f),e=$(id),n=6,a=-98,b=-150+l;e.querySelector('.mv').setAttribute('transform',`translate(0 ${l})`);e.querySelector('.cm').setAttribute('transform',`rotate(${f})`);
+  let s='M-16 '+a;for(let i=1;i<=n;i++)s+=`L${i%2?16:-16} ${a+(b-a)*i/n}`;e.querySelector('.sp').setAttribute('d',s);return l}
+// 라벨
+$('lab').innerHTML=[["캠축",-58,112,-8,105,172,112],["흡기",-58,176],["배기",655,176],["흡기 밸브",-58,322,40,314,262,292],["배기 밸브",604,322,600,314,378,292],["점화 플러그",560,60,552,54,330,130],["냉각수",604,420,600,412,450,412],["피스톤"],["커넥팅 로드"],["크랭크축",590,705,584,697,350,692],["오일",590,806,584,800,515,800]].map(([t,x,y,a,b,c,e],i)=>`<g id="l${i}">${a!=null?`<path d="M${a} ${b}L${c} ${e}" stroke="#fff" stroke-width="1.5"/>`:''}<text x="${x??-58}" y="${y??0}">${t}</text></g>`).join('');
+// 입자
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const dots=Array.from({length:64},(_,i)=>({u:rnd()*2-1,v:rnd(),a:8+i/64*200,b:EVO+8+(1-i/64)**1.6*222,k:rnd()*6.3,o:rnd()}));
+$('dots').innerHTML=dots.map(()=>'<circle r="4.2"/>').join('');const dc=[...$('dots').children];
+const roof=x=>262+Math.abs(x-320)*42/95;
+const mix=(a,b,t)=>'rgb('+a.map((x,i)=>Math.round(lerp(x,b[i],cl(t))))+')';
+const BL=[120,196,224],DB=[52,128,176],HT=[255,122,40],WM=[214,120,72],GR=[142,132,128];
+const base=d=>d<180?mix(BL,BL,0):d<SPK?mix(BL,DB,(d-180)/160):d<396?mix(DB,HT,(d-SPK)/54):d<EVO?mix(HT,WM,(d-396)/90):mix(WM,GR,(d-EVO)/120);
+function draw(){
+  const d=th,i=Math.floor(d)%720,s=Math.sin(d*rad),c=Math.cos(d*rad),px=320+80*s,py=690-80*c,wy=py-Math.sqrt(250**2-(80*s)**2),cr=wy-50;
+  $('crank').setAttribute('transform',`translate(320 690) rotate(${d})`);
+  $('rod').setAttribute('transform',`translate(320 ${wy}) rotate(${-Math.asin(80*s/250)/rad})`);
+  $('pis').setAttribute('transform',`translate(320 ${wy})`);
+  const path=`M225 304L320 262L415 304V${cr}H225Z`;$('gas').setAttribute('d',path);$('ccp').setAttribute('d',path);$('gas').setAttribute('fill',base(d));
+  const li=setV('vi',110,d),le=setV('ve',610,d);
+  $('pin').setAttribute('fill',li>0?'#78c4e0':'#4b8fa8');$('pex').setAttribute('fill',le>0?mix(WM,GR,(d-EVO)/120):'#6d6a69');
+  const o=$('thrt').value/100;$('thr').setAttribute('transform',`translate(60 223) rotate(${lerp(78,0,o)})`);
+  const f=cl((d-SPK)/50),bn=d>=SPK&&d<EVO?cl(1-(d-400)/80):0;
+  $('fl').setAttribute('r',d>=SPK?f*150:0);$('fl').setAttribute('opacity',bn*.9);
+  $('fl2').setAttribute('r',d>=SPK?f*190:0);$('fl2').setAttribute('opacity',bn*.9);
+  $('spk').setAttribute('opacity',d>=SPK&&d<SPK+14?1:0);
+  const n=Math.round(20+44*o);
+  dots.forEach((q,j)=>{const e=dc[j];let show=j*37%64<n,x,y;const tx=320+q.u*86+Math.sin(d*.05+q.k)*5,ty=lerp(roof(tx)+8,cr-7,q.v);
+    if(d<q.a){const t=1-(q.a-d)/90;if(t<0)show=false;x=lerp(-5,268,t);y=lerp(223,278,cl(t)**4)+(q.o-.5)*36}
+    else if(d<q.b){const t=cl((d-q.a)/60),z=1-(1-t)**2;x=lerp(268,tx,z);y=lerp(292,ty,z);y=Math.min(y,cr-5)}
+    else{const t=(d-q.b)/34;if(t<1){x=lerp(tx,372,t);y=lerp(ty,288,t)}else{const z=(t-1)/2;if(z>1)show=false;x=lerp(372,645,z);y=lerp(278,223,1-(1-cl(z))**4)+(q.o-.5)*36}}
+    e.setAttribute('visibility',show?'visible':'hidden');if(show){e.setAttribute('cx',x);e.setAttribute('cy',y);e.setAttribute('fill',d<SPK+f*0+20?'#fff':d<EVO?'#fff3c4':'#e3dcd8')}});
+  const lb=(id,y,ex,ey)=>{$(id).innerHTML=`<path d="M${id=='l7'?18:62} ${y-8}L${ex} ${ey}" stroke="#fff" stroke-width="1.5"/><text x="-58" y="${y}">${$(id).textContent}</text>`};
+  lb('l7',455,232,wy-5);lb('l8',570,lerp(320,px,.45)-14,lerp(wy,py,.45));
+  // 패널
+  const k=Math.floor(d/180)%4;if(draw.k!==k){draw.k=k;$('name').textContent=S[k][0]+' 행정';$('desc').textContent=S[k][1];[...$('strokes').children].forEach((b,j)=>b.setAttribute('aria-pressed',j==k))}
+  $('ang').value=i;$('oa').textContent=i+'° / 720°';$('cur').style.left=d/7.2+'%';
+  $('np').textContent=P[i].toFixed(1);$('nt').textContent=(Math.round((T[i]-273)/10)*10).toLocaleString();$('nv').textContent=Math.round(vol(d)*1e6);$('nc').textContent=Math.round(d/2)%360+'°';
+  four(d);dot(i);
+}
+// 4기통
+const off=[0,540,180,360];
+$('f4').innerHTML=off.map((_,j)=>{const x=60+j*225;return `<rect x="${x-10}" y="34" width="185" height="180" fill="#d9362b"/><rect id="g${j}" x="${x+8}" y="48" width="149"/><g id="p${j}"><path d="M${x+82} 24V110" stroke="#8b9da1" stroke-width="16"/><rect x="${x+9}" width="147" height="52" fill="url(#m)"/><path d="M${x+9} 10h147M${x+9} 19h147" stroke="#2f464b" stroke-width="3"/></g><g id="c${j}"></g><text x="${x+82}" y="22" text-anchor="middle" id="t${j}"></text>`}).join('');
+function four(d){off.forEach((o,j)=>{const a=mod(d-o,720),x=142+j*225,s=Math.sin(a*rad),c=Math.cos(a*rad),cy=262-34*c,top=58+34*(1-c);
+  $('p'+j).setAttribute('transform',`translate(0 ${top})`);const e=$('g'+j);e.setAttribute('height',top-48+4);e.setAttribute('fill',a>=SPK&&a<EVO?mix([255,210,90],HT,(a-SPK)/100):base(a));
+  $('p'+j).firstChild.setAttribute('d',`M${x} 26V${cy-top}`);
+  $('c'+j).innerHTML=`<path d="M${x-112} 262H${x-34}M${x+34} 262H${x+112}" stroke="#8b9da1" stroke-width="20"/><path d="M${x-28} ${Math.min(cy,262)-14}v${Math.abs(cy-262)+28}M${x+28} ${Math.min(cy,262)-14}v${Math.abs(cy-262)+28}" stroke="#aebcbf" stroke-width="14"/><path d="M${x-28} ${cy}h56" stroke="#5d7378" stroke-width="24"/>`;
+  const t=$('t'+j);t.textContent=`${j+1}번 ${S[Math.floor(a/180)][0]}`;t.style.fill=a>=360&&a<540?'var(--red)':''})}
+// 그래프
+let pvS,tqS;
+function charts(){
+  {const s=$('pv'),w=s.clientWidth||400,h=300,X=v=>44+(v*1e6)/580*(w-56),Y=p=>h-38-p/60*(h-60);pvS=[X,Y];
+  s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  s.innerHTML=[0,20,40,60].map(p=>`<path d="M44 ${Y(p)}H${w-12}" stroke="var(--line)"/><text x="36" y="${Y(p)+4}" text-anchor="end">${p}</text>`).join('')+[100,300,500].map(v=>`<text x="${X(v/1e6)}" y="${h-18}" text-anchor="middle">${v}</text>`).join('')+`<text x="${w-12}" y="${h-2}" text-anchor="end">부피 (cc)</text><text x="50" y="14">압력 (bar)</text><path d="M${P.map((p,d)=>X(vol(d)).toFixed(1)+' '+Y(p).toFixed(1)).join('L')}Z" fill="color-mix(in srgb,var(--red) 18%,transparent)" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/><circle id="d1" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`}
+  {const s=$('tq'),w=s.clientWidth||400,h=300,sum=Q.map((_,d)=>off.reduce((a,o)=>a+Q[mod(d-o,720)],0)),X=d=>44+d/720*(w-56),Y=q=>h-38-(q+150)/770*(h-60);tqS=[X,Y,sum];
+  s.setAttribute('viewBox',`0 0 ${w} ${h}`);const ln=(a,c)=>`<path d="M${a.map((q,d)=>X(d).toFixed(1)+' '+Y(q).toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="2.5"/>`,av=sum.reduce((a,b)=>a+b)/720;
+  s.innerHTML=[-100,0,200,400].map(q=>`<path d="M44 ${Y(q)}H${w-12}" stroke="${q?'var(--line)':'var(--mute)'}"/><text x="36" y="${Y(q)+4}" text-anchor="end">${q}</text>`).join('')+[0,180,360,540,720].map(d=>`<text x="${X(d)}" y="${h-18}" text-anchor="${d==720?'end':'middle'}">${d}°</text>`).join('')+`<text x="50" y="14">토크 (N·m), 4기통 평균 약 ${Math.round(av)}</text>`+ln(sum,'var(--red)')+ln(Q,'var(--mute)')+`<path id="d2" stroke="var(--ink)" stroke-width="1.5"/><circle id="d3" r="6" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/>`}
+}
+function dot(i){if(!pvS)return;const a=$('d1');a.setAttribute('cx',pvS[0](vol(i)));a.setAttribute('cy',pvS[1](P[i]));const x=tqS[0](i);$('d2').setAttribute('d',`M${x} 22V262`);$('d3').setAttribute('cx',x);$('d3').setAttribute('cy',tqS[1](tqS[2][i]))}
+// 조작
+$('strokes').innerHTML=S.map(s=>`<button>${s[0]}</button>`).join('');
+[...$('strokes').children].forEach((b,j)=>b.onclick=()=>{th=[60,300,385,600][j];run(false)});
+const bar=(l,a,b,c,t)=>`<i style="top:${l}px;left:${a/7.2}%;width:${(b-a)/7.2}%;background:${c}">${t}</i>`;
+$('valves').innerHTML=bar(0,0,IVC,'#8fd0ea','흡기 밸브 열림')+bar(0,706,720,'#8fd0ea','')+bar(26,EVO,720,'#ffb48a','배기 밸브 열림')+bar(26,0,14,'#ffb48a','')+bar(0,SPK,SPK+52,'#ffd34d','연소')+'<b id="cur"></b>';
+function run(v){on=v;last=0;$('play').textContent=on?'일시정지':'재생';draw()}
+function outs(){$('os').textContent=$('spd').value+' rpm';$('ot').textContent=$('thrt').value+'%'}
+$('play').onclick=()=>run(!on);
+$('ang').oninput=e=>{th=+e.target.value;run(false)};
+$('spd').oninput=outs;$('thrt').oninput=()=>{outs();sim();charts();draw()};
+addEventListener('keydown',e=>{if(e.target.matches('input,button'))return;if(e.key==' '){e.preventDefault();run(!on)}else if(e.key=='ArrowRight'||e.key=='ArrowLeft'){th=mod(th+(e.key=='ArrowRight'?5:-5),720);run(false)}});
+function tick(t){if(on){if(last)th=mod(th+Math.min(t-last,60)/1000*$('spd').value*6,720);last=t;draw()}requestAnimationFrame(tick)}
+function start(s){if(s&&s.th!=null){th=s.th;on=s.on;$('spd').value=s.v;$('thrt').value=s.o}outs();sim();charts();run(on);const ro=new ResizeObserver(()=>{charts();draw()});ro.observe($('pv'));requestAnimationFrame(tick)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({th,on,v:$('spd').value,o:$('thrt').value}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
